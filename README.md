@@ -18,8 +18,14 @@ python3 tests/test_telegram.py                    # channel path, against a stub
 ```
 
 Nothing is paid for and nothing calls an API at answer time. Dependencies: `pandas`,
-`duckdb`, `openpyxl` (build) and `matplotlib` (charts on the chat channels). The web UI ships
-its own Chart.js and font, so it runs offline.
+`duckdb`, `openpyxl` (build) and `matplotlib` (charts on the chat channels). The web UI pulls
+Chart.js and the Inter font from their public CDNs, so the browser needs a connection the first
+time it loads; the numbers never leave the machine.
+
+The workbook is the company's own export, so it is not committed here. If `data/karbon.xlsx`
+is absent, the ETL fetches the same view-only Google Sheet the assignment links and saves it
+there, so a fresh clone runs with nothing but `pip install -r requirements.txt && python
+src/etl.py`.
 
 ---
 
@@ -219,7 +225,7 @@ and every one of them has to pass.
 ## Repo layout
 
 ```
-data/karbon.xlsx        the workbook as supplied (view-only Google Sheet, exported)
+data/karbon.xlsx        the workbook as supplied (view-only Google Sheet, exported); not committed
 src/etl.py              messy workbook -> typed warehouse, plus the SQL views
 src/semantic.py         measures, dimensions, SQL builder, Indian number formatting
 src/nlp.py              deterministic question parser and intent router
@@ -228,6 +234,6 @@ src/verify.py           the independent recomputation, pandas straight off the s
 src/quality.py          the data-quality findings and the overview numbers
 src/server.py           HTTP server for the web UI and the JSON API
 src/telegram_bot.py     the Telegram channel adapter
-web/                    the UI: one page, vanilla JS, Chart.js vendored
+web/                    the UI: one page, vanilla JS, Chart.js from CDN
 tests/                  scripted questions and the channel test
 ```
