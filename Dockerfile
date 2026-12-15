@@ -8,13 +8,11 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY src ./src
-COPY web ./web
-COPY data ./data
-COPY tests ./tests
-COPY README.md .
+# everything else: src, web, tests, README, and data/karbon.xlsx when present
+COPY . .
 
-# build the warehouse at image build time so the first request is fast
+# build the warehouse at image build time so the first request is fast.
+# the workbook is the company's own export: put it at data/karbon.xlsx first
 RUN python src/etl.py
 
 USER user
