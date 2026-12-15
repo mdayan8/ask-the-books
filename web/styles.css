@@ -1,4 +1,3 @@
-@font-face{font-family:Inter;src:url(/vendor/Inter.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{
   --bg:#f6f7f9; --card:#ffffff; --line:#e4e7ec; --line-2:#d0d5dd; --line-3:#eaecf0;
   --ink:#101828; --ink-2:#344054; --muted:#667085; --dim:#98a2b3;
