@@ -10,26 +10,56 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="appbar">
-  <div class="brand">
+<div class="shell">
+<aside class="sidebar">
+  <div class="side-brand">
     <span class="logo">NO</span>
     <div>
       <div class="brand-name">Namma Oota</div>
       <div class="brand-sub">Finance workspace</div>
     </div>
   </div>
-  <nav class="tabs" id="nav">
-    <button class="tab active" data-view="overview">Overview</button>
-    <button class="tab" data-view="ask">Ask</button>
-    <button class="tab" data-view="quality">Data quality</button>
-    <button class="tab" data-view="method">Method</button>
+
+  <nav id="nav" class="side-nav">
+    <div class="side-group">Workspace</div>
+    <button class="side-item active" data-view="overview">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.6"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.6"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.6"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.6"/></svg>
+      <span>Overview</span>
+    </button>
+    <button class="side-item" data-view="ask">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6A2.5 2.5 0 0 1 14.5 14H8l-4 3v-3H5.5"/></svg>
+      <span>Ask</span>
+    </button>
+    <button class="side-item" data-view="quality">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 17 6v8l-7 3.5L3 14V6z"/><path d="M3.4 6.2 10 9.6l6.6-3.4M10 9.6V17"/></svg>
+      <span>Data quality</span>
+    </button>
+    <button class="side-item" data-view="method">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.2v.1M10 9v5"/></svg>
+      <span>Method</span>
+    </button>
+
+    <div class="side-group" id="recent-group">Recent questions</div>
+    <ul id="rail-list" class="side-recent"><li class="empty">Questions you ask appear here.</li></ul>
   </nav>
-  <div class="appbar-right">
+
+  <div class="side-foot">
     <span class="status"><i class="dot"></i>All checks passing</span>
-    <span class="sep"></span>
-    <span class="muted" id="period-label">1 Sep – 30 Nov 2026</span>
   </div>
-</header>
+</aside>
+
+<div class="main-col">
+  <header class="topbar">
+    <h1 id="page-title">Overview</h1>
+    <div class="topbar-right">
+      <label class="search" for="global-search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.3 3.3"/></svg>
+        <input id="global-search" placeholder="Search vendors, outlets, questions…" aria-label="Search">
+      </label>
+      <span class="chip" id="period-chip">1 Sep – 30 Nov 2026</span>
+      <span class="avatar" title="Md Ayan">MA</span>
+    </div>
+  </header>
 
 <div class="filterbar">
   <div class="filter">
@@ -76,7 +106,7 @@
           </div>
         </section>
 
-        <section class="card">
+        <section class="card card-wide" id="card-payout">
           <header class="card-head">
             <h3>Where the platform money goes</h3>
             <p>Net order value collected by Swiggy and Zomato, split between what they keep and what reaches us.</p>
@@ -131,22 +161,18 @@
   </section>
 
   <section class="view" id="view-ask">
-    <div class="ask-grid">
-    <aside class="ask-rail">
-      <h4>This conversation</h4>
-      <ul id="rail-list"><li class="empty">Questions you ask appear here, so you can jump back to one.</li></ul>
-    </aside>
-    <div class="ask-main">
-    <div class="chat" id="chat"></div>
-    <div class="composer">
-      <div class="suggest" id="suggest"></div>
-      <form id="askform" autocomplete="off">
-        <input id="q" name="q" placeholder="Ask about sales, payouts, vendors, cash…" aria-label="Ask a question">
-        <button type="submit" id="send" aria-label="Ask">Ask</button>
-      </form>
-      <div class="hint" id="ask-hint">Every answer carries the tab it came from, the rows behind it and the SQL that ran.</div>
-    </div>
-    </div>
+    <div class="ask-wrap">
+      <div class="ask-hero">
+        <div class="ask-eyebrow">Ask the books</div>
+        <h2 class="ask-headline">What do you want to know about the money?</h2>
+        <form id="askform" class="ask-box" autocomplete="off">
+          <input id="q" name="q" placeholder="Ask about sales, payouts, vendors or cash…" aria-label="Ask a question">
+          <button type="submit" id="send" aria-label="Ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+        <div class="suggest" id="suggest"></div>
+      </div>
+      <div class="chat" id="chat"></div>
+      <div class="ask-note">Every answer carries the tab it came from, the rows behind it and the SQL that ran. The filters above apply to every question you ask.</div>
     </div>
   </section>
 
@@ -176,6 +202,8 @@
     </div>
   </section>
 </main>
+</div>
+</div>
 
 <div class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer-head">
