@@ -7,6 +7,7 @@ Output: build/warehouse.duckdb plus the views the question engine queries.
 from __future__ import annotations
 
 import re
+import urllib.request
 from datetime import date, datetime
 from pathlib import Path
 
@@ -487,8 +488,25 @@ def write_db(tables, db_path):
     con.close()
 
 
+SHEET_ID = "17kQmGAKML2g-cF11Wo2IU6lMLb4tf30anKvZeFzTJ9I"
+
+
+def ensure_workbook():
+    """The workbook is the company's own export, so it is not committed here.
+    If data/karbon.xlsx is missing, pull the same view-only sheet the assignment links."""
+    if DATA.exists():
+        return
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=xlsx"
+    print("data/karbon.xlsx not found, fetching the assignment sheet")
+    with urllib.request.urlopen(url, timeout=60) as r:
+        DATA.write_bytes(r.read())
+    print(f"  saved {DATA.stat().st_size} bytes")
+
+
 def main():
     BUILD.mkdir(exist_ok=True)
+    ensure_workbook()
     raw = load_raw()
     outlets = outlets_df(raw)
     tables = {
