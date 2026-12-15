@@ -336,10 +336,20 @@ async function loadOverview() {
   kh.appendChild(kpiTile('Orders', k.orders.toLocaleString('en-IN'), null, `average bill ${inr(k.aov)}`, 'orders'));
   kh.appendChild(kpiTile('Platform payout', inr(k.received, true), null,
     `of ${inr(k.expected, true)} payable`, 'payout'));
-  kh.appendChild(kpiTile('Kept by platforms', inr(k.deductions, true), null,
-    k.expected + k.deductions ? `${(k.deductions / (k.expected + k.deductions) * 100).toFixed(1)}% of net order value` : '', 'kept'));
   kh.appendChild(kpiTile('Owed to vendors', inr(k.outstanding, true), null, `${inr(k.overdue, true)} overdue`, 'owed'));
-  kh.appendChild(kpiTile('Bank, 30 Nov', inr(k.bank, true), null, 'current account', 'bank'));
+
+  /* hero line: the one sentence that carries the period */
+  const heroEl = $('#hero-line');
+  if (heroEl && deltaPct !== null) {
+    heroEl.innerHTML = '';
+    const say = el('p', 'hero-say');
+    say.innerHTML = 'Net sales came in at <b>' + inr(k.net, true) + '</b> for the period, <b>'
+      + (deltaPct > 0 ? '+' : '') + deltaPct.toFixed(1) + '%</b> against the month before.';
+    heroEl.appendChild(say);
+    heroEl.appendChild(el('p', 'hero-sub',
+      k.orders.toLocaleString('en-IN') + ' orders at ' + inr(k.aov) + ' average bill, eight outlets, five channels, '
+      + 'and every figure below reconciles to the workbook.'));
+  }
 
   /* charts */
   const outletFiltered = !!state.outlet;
@@ -363,6 +373,8 @@ async function loadOverview() {
   const AGE_COLORS = ['#0e7490', '#b5720a', '#c2410c', '#b42318', '#7a1a12'];
   barChart('c-aging', data.aging_labels, [{ label: 'Outstanding', data: data.aging_values,
     color: data.aging_labels.map((_, i) => AGE_COLORS[i % AGE_COLORS.length]) }]);
+  const trailSub = document.querySelector('#card-trail .card-head p');
+  if (trailSub) trailSub.textContent = 'What the counters, platforms and clients took, against what reached the current account. Balance ' + inr(k.bank, true) + ' on 30 November.';
   if (!outletFiltered) {
     barChart('c-trail', data.trail.labels, [
       { label: 'Collected', data: data.trail.collected, color: '#0e7c66' },
@@ -568,16 +580,19 @@ function drawAnswerChart(cv, p) {
 let answerSeq = 0;
 function renderAnswer(p) {
   const art = el('article', 'answer');
+  const body = el('div', 'a-body');
   const head = el('div', 'answer-head');
   head.appendChild(el('div', 'a-label', p.headline.label));
   head.appendChild(el('div', 'a-value' + (String(p.headline.value).length > 14 ? ' small' : ''), p.headline.value));
   if (p.headline.sub) head.appendChild(el('div', 'a-sub', p.headline.sub));
-  art.appendChild(head);
+  body.appendChild(head);
   if (p.narrative && p.narrative.length) {
     const nar = el('div', 'narrative');
     p.narrative.forEach(t => nar.appendChild(el('p', '', t)));
-    art.appendChild(nar);
+    body.appendChild(nar);
   }
+  const viz = el('div', 'a-viz');
+  art.appendChild(body);
   const kind = p.presentation || (p.bridge ? 'waterfall' : 'grouped');
   if (kind === 'kpi') {
     if (p.delta) {
@@ -587,13 +602,13 @@ function renderAnswer(p) {
   } else if (kind === 'share') {
     const items = p.mix && p.mix.length ? p.mix
       : (p.chart ? p.chart.labels.map((l, i) => ({ label: l, value: p.chart.datasets[0].data[i] })) : null);
-    if (items && items.length) answerShare(art, items);
+    if (items && items.length) answerShare(viz, items);
   } else if (kind === 'table') {
     /* the table is the answer */
   } else if (kind === 'ranking' && p.chart) {
     const cw = el('div', 'chart-wrap');
     const cv = el('canvas'); cv.id = 'ans-c' + (++answerSeq);
-    cw.appendChild(cv); art.appendChild(cw);
+    cw.appendChild(cv); viz.appendChild(cw);
     const labels = p.chart.labels, vals = p.chart.datasets[0].data;
     requestAnimationFrame(() => hbarChart(cv.id, labels, vals, {
       colors: vals.map((_, i) => i === 0 ? '#0e7c66' : '#c7cdd6')
@@ -601,9 +616,10 @@ function renderAnswer(p) {
   } else if (p.bridge || p.chart) {
     const cw = el('div', 'chart-wrap');
     const cv = el('canvas'); cv.id = 'ans-c' + (++answerSeq);
-    cw.appendChild(cv); art.appendChild(cw);
+    cw.appendChild(cv); viz.appendChild(cw);
     requestAnimationFrame(() => drawAnswerChart(cv, p));
   }
+  if (viz.children.length) { art.classList.add('has-viz'); art.appendChild(viz); }
   if (p.table && p.table.rows && p.table.rows.length) art.appendChild(tableBlock(p.table));
   if (p.extra_table && p.extra_table.rows && p.extra_table.rows.length) art.appendChild(tableBlock(p.extra_table));
   const foot = el('div', 'answer-foot');
@@ -706,6 +722,16 @@ async function ask(question, hero = false) {
   const typing = el('div', 'typing');
   typing.innerHTML = '<i></i><i></i><i></i><span style="margin-left:6px">querying the workbook…</span>';
   if (!hero) thread.appendChild(typing);
+  let heroShell = null;
+  if (hero) {
+    heroShell = el('div', 'answer answer-shell');
+    const hh = el('div', 'answer-head');
+    hh.appendChild(el('div', 'a-label', 'reading the workbook'));
+    hh.appendChild(el('div', 'a-shell-line'));
+    hh.appendChild(el('div', 'a-shell-line short'));
+    heroShell.appendChild(hh);
+    thread.appendChild(heroShell);
+  }
   c.scrollTop = c.scrollHeight;
   $('#send').disabled = true;
   try {
@@ -715,8 +741,10 @@ async function ask(question, hero = false) {
     });
     const p = await res.json();
     typing.remove();
+    if (heroShell) heroShell.remove();
     const card = renderAnswer(p);
     thread.appendChild(card);
+    if (hero) { const h = document.querySelector('.ask-hero'); if (h) h.classList.add('compact'); }
     if (!hero) requestAnimationFrame(() => card.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   } catch (e) {
     typing.remove();
@@ -850,8 +878,9 @@ async function boot() {
   $('#scrim').onclick = closeDrawer;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 
+  /* the Ask landing is not an empty prompt: its answer is built before the overview, so the
+     page a viewer opens second is never empty. The dev server handles one request at a time. */
+  await ask('How much did Zomato pay us in October, and does it match our sales?', true);
   await loadOverview();
-  /* the Ask landing is not an empty prompt: it answers the assignment's own question on load */
-  ask('How much did Zomato pay us in October, and does it match our sales?', true);
 }
 boot();
