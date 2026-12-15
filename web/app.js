@@ -1,5 +1,5 @@
 /* Namma Oota — finance workspace. Vanilla JS, no build step. */
-const PALETTE = ['#0f7a5f', '#3f9c80', '#6fbba1', '#a3d4c2', '#cbe6dc', '#e6f2ed'];
+const PALETTE = ['#0b5f49', '#1d7a60', '#2f9576', '#4fae8d', '#79c6a9', '#a8dcc7'];
 const PAIR = ['#0f7a5f', '#a3d4c2'];
 const INK = '#344054', GRID = '#eef1f4';
 const state = { month: '', outlet: '', channel: '' };
@@ -59,6 +59,7 @@ if (window.Chart) {
   Chart.defaults.plugins.tooltip.padding = 12;
   Chart.defaults.plugins.tooltip.caretSize = 6;
   Chart.defaults.animation = { duration: 620, easing: 'easeOutQuart' };
+  Chart.defaults.animations = { x: { duration: 0 }, y: { duration: 0 } };
   Chart.defaults.plugins.tooltip.displayColors = false;
 }
 
@@ -76,9 +77,10 @@ const valueLabels = {
       const meta = chart.getDatasetMeta(di);
       if (meta.hidden) return;
       meta.data.forEach((bar, i) => {
-        const v = ds.data[i];
-        if (!v) return;
-        ctx.fillText(inr(v, true), bar.x, bar.y - 6);
+        let v = ds.data[i];
+        if (Array.isArray(v)) v = ds.labelValues ? ds.labelValues[i] : null;
+        if (v === null || v === undefined || !isFinite(v) || v === 0) return;
+        ctx.fillText((v < 0 ? '\u2212' : '') + inr(Math.abs(v), true), bar.x, bar.y - 6);
       });
     });
     ctx.restore();
@@ -129,7 +131,7 @@ function donut(canvasId, items, opts = {}) {
     ul.innerHTML = '';
     items.forEach((it, i) => {
       const li = el('li');
-      const sw = el('span', 'sw'); sw.style.background = PALETTE[i % PALETTE.length];
+      const sw = el('span', 'sw'); sw.style.background = it.color || PALETTE[i % PALETTE.length];
       li.appendChild(sw);
       li.appendChild(el('span', '', it.label));
       li.appendChild(el('span', 'lv', inr(it.value, true)));
@@ -144,37 +146,44 @@ function stackedShare(canvasId, legendId, items) {
   const cv = document.getElementById(canvasId);
   if (!cv) return;
   const host = cv.parentElement;
-  const total = items.reduce((a, b) => a + b.value, 0);
   host.querySelectorAll('.stack-share,.donut-center').forEach(n => n.remove());
   cv.style.display = 'none';
+  const payout = items.find(i => /paid out|payout/i.test(i.label));
+  const kept = items.filter(i => i !== payout);
+  const keptTotal = kept.reduce((a, b) => a + b.value, 0);
+  const grand = keptTotal + (payout ? payout.value : 0);
   const wrap = el('div', 'stack-share');
+
   const track = el('div', 'stack-track');
-  items.forEach((it, i) => {
-    const seg = el('div', 'stack-seg');
-    const share = it.value / total * 100;
-    seg.style.width = Math.max(share, 0.6) + '%';
-    seg.style.background = it.color || PALETTE[i % PALETTE.length];
-    seg.title = `${it.label}: ${inr(it.value)} (${share.toFixed(1)}%)`;
-    if (share > 11) seg.appendChild(el('span', 'stack-lab', `${share.toFixed(0)}%`));
-    track.appendChild(seg);
-  });
-  wrap.appendChild(track);
-  const foot = el('div', 'stack-foot');
-  foot.appendChild(el('span', 'stack-total', inr(total, true)));
-  foot.appendChild(el('span', 'stack-cap', 'where the platform money went, Sep-Nov 2026'));
-  wrap.appendChild(foot);
-  host.appendChild(wrap);
-  const ul = legendId ? document.getElementById(legendId) : null;
-  if (ul) {
-    ul.innerHTML = '';
-    items.forEach((it, i) => {
-      const li = el('li');
-      const sw = el('i', 'sw'); sw.style.background = it.color || PALETTE[i % PALETTE.length];
-      li.appendChild(sw); li.appendChild(el('span', '', it.label));
-      li.appendChild(el('b', '', (it.value / total * 100).toFixed(1) + '%'));
-      ul.appendChild(li);
-    });
+  const kBlock = el('div', 'stack-block kept');
+  kBlock.style.flex = String(keptTotal / grand);
+  kBlock.appendChild(el('span', 'sb-lab', 'kept by the platforms'));
+  kBlock.appendChild(el('b', 'sb-val', inr(keptTotal, true)));
+  track.appendChild(kBlock);
+  if (payout) {
+    const pBlock = el('div', 'stack-block paid');
+    pBlock.style.flex = String(payout.value / grand);
+    pBlock.appendChild(el('span', 'sb-lab', 'paid out to the outlets'));
+    pBlock.appendChild(el('b', 'sb-val', inr(payout.value, true)));
+    track.appendChild(pBlock);
   }
+  wrap.appendChild(track);
+
+  const ul = el('ul', 'stack-legend');
+  kept.forEach((it, i) => {
+    const li = el('li');
+    const sw = el('i', 'sw'); sw.style.background = PALETTE[i % PALETTE.length];
+    li.appendChild(sw);
+    li.appendChild(el('span', '', it.label));
+    li.appendChild(el('b', '', inr(it.value, true)));
+    ul.appendChild(li);
+  });
+  wrap.appendChild(ul);
+  host.appendChild(wrap);
+  host.style.height = 'auto';
+  host.style.paddingBottom = '0';
+  const oldUl = legendId ? document.getElementById(legendId) : null;
+  if (oldUl) oldUl.innerHTML = '';
 }
 
 function barChart(canvasId, labels, datasets, opts = {}) {
@@ -261,8 +270,29 @@ function query() {
   return q.toString();
 }
 
-function kpiTile(label, value, delta, deltaLabel) {
+const ICONS = {
+  sales:  '<path d="M3 14.5 7.4 9l3.3 3.2L17 5.5"/><path d="M13.5 5.5H17V9"/>',
+  orders: '<path d="M4 6h12l-1.2 8.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M7.5 6a2.5 2.5 0 0 1 5 0"/>',
+  payout: '<rect x="2.5" y="5" width="15" height="10" rx="2.2"/><path d="M2.5 9.5h15"/>',
+  kept:   '<path d="M10 3.5v13M6.5 6.5h5.2a2.2 2.2 0 0 1 0 4.4H8.3a2.2 2.2 0 0 0 0 4.4h5.4"/>',
+  owed:   '<path d="M4 5.5h9.5L16 8v6.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M6.5 3.5v3"/>',
+  bank:   '<path d="M3 8.5 10 4l7 4.5"/><path d="M5 8.5v7M10 8.5v7M15 8.5v7M3 16.5h14"/>'
+};
+const CHANNEL_COLORS = {
+  'Dine-in': '#0f7a5f', 'Swiggy': '#b5720a', 'Zomato': '#c2415a',
+  'Takeaway': '#2f6fdb', 'Catering': '#6d5bd0'
+};
+const chanColor = (label, i) => CHANNEL_COLORS[label] || PALETTE[i % PALETTE.length];
+const HUES = { sales: '#0f7a5f', orders: '#2f6fdb', payout: '#6d5bd0', kept: '#b5720a', owed: '#c2415a', bank: '#0e7490' };
+
+function kpiTile(label, value, delta, deltaLabel, kind) {
   const d = el('div', 'kpi');
+  if (kind && HUES[kind]) {
+    const chip = el('div', 'k-chip');
+    chip.style.background = HUES[kind];
+    chip.innerHTML = '<svg viewBox="0 0 20 20">' + (ICONS[kind] || '') + '</svg>';
+    d.appendChild(chip);
+  }
   d.appendChild(el('div', 'k-label', label));
   d.appendChild(el('div', 'k-value', value));
   if (deltaLabel) {
@@ -302,26 +332,26 @@ async function loadOverview() {
   const kh = $('#kpis');
   kh.innerHTML = '';
   kh.appendChild(kpiTile('Net sales', inr(k.net, true),
-    deltaPct, deltaPct === null ? null : `${deltaPct > 0 ? '+' : ''}${deltaPct.toFixed(1)}% vs previous month`));
-  kh.appendChild(kpiTile('Orders', k.orders.toLocaleString('en-IN'), null, `average bill ${inr(k.aov)}`));
+    deltaPct, deltaPct === null ? null : `${deltaPct > 0 ? '+' : ''}${deltaPct.toFixed(1)}% vs previous month`, 'sales'));
+  kh.appendChild(kpiTile('Orders', k.orders.toLocaleString('en-IN'), null, `average bill ${inr(k.aov)}`, 'orders'));
   kh.appendChild(kpiTile('Platform payout', inr(k.received, true), null,
-    `of ${inr(k.expected, true)} payable`));
+    `of ${inr(k.expected, true)} payable`, 'payout'));
   kh.appendChild(kpiTile('Kept by platforms', inr(k.deductions, true), null,
-    k.expected + k.deductions ? `${(k.deductions / (k.expected + k.deductions) * 100).toFixed(1)}% of net order value` : ''));
-  kh.appendChild(kpiTile('Owed to vendors', inr(k.outstanding, true), null, `${inr(k.overdue, true)} overdue`));
-  kh.appendChild(kpiTile('Bank, 30 Nov', inr(k.bank, true), null, 'current account'));
+    k.expected + k.deductions ? `${(k.deductions / (k.expected + k.deductions) * 100).toFixed(1)}% of net order value` : '', 'kept'));
+  kh.appendChild(kpiTile('Owed to vendors', inr(k.outstanding, true), null, `${inr(k.overdue, true)} overdue`, 'owed'));
+  kh.appendChild(kpiTile('Bank, 30 Nov', inr(k.bank, true), null, 'current account', 'bank'));
 
   /* charts */
   const outletFiltered = !!state.outlet;
   $('#card-outlet').style.display = outletFiltered ? 'none' : '';
   $('#card-trail').style.display = outletFiltered ? 'none' : '';
-  donut('c-mix', data.channel_mix, {
+  donut('c-mix', data.channel_mix.map((it, i) => ({ ...it, color: chanColor(it.label, i) })), {
     centerLabel: 'net sales', legendId: 'l-mix',
     onPick: label => setFilter('channel', label)
   });
   stackedShare('c-ded', 'l-ded', data.deduction_mix);
   barChart('c-month', data.months,
-    data.channel_stack.map(d => ({ label: d.label, data: d.data })), {
+    data.channel_stack.map(d => ({ label: d.label, data: d.data, color: chanColor(d.label, 0) })), {
       stacked: true,
       onPick: i => setFilter('month', months[i])
     });
@@ -330,8 +360,9 @@ async function loadOverview() {
       onPick: i => setFilter('outlet', data.outlet_codes[i])
     });
   }
+  const AGE_COLORS = ['#0e7490', '#b5720a', '#c2410c', '#b42318', '#7a1a12'];
   barChart('c-aging', data.aging_labels, [{ label: 'Outstanding', data: data.aging_values,
-    color: data.aging_labels.map((_, i) => i === 0 ? '#98a2b3' : i === 1 ? '#b54708' : i === 2 ? '#93370d' : '#7a2e0e') }]);
+    color: data.aging_labels.map((_, i) => AGE_COLORS[i % AGE_COLORS.length]) }]);
   if (!outletFiltered) {
     barChart('c-trail', data.trail.labels, [
       { label: 'Collected', data: data.trail.collected, color: '#0e7c66' },
@@ -404,31 +435,68 @@ function syncControls() {
 function tableBlock(t) {
   const wrap = el('div', 'table-wrap');
   const table = el('table');
+  const cols = t.columns.slice();
+  const rows = t.rows || [];
+  const hasFlags = Array.isArray(t.flags) && t.flags.length === rows.length;
   const thead = el('thead'), tr = el('tr');
-  t.columns.forEach(c => tr.appendChild(el('th', ['inr', 'int', 'pct', 'share'].includes(c.type) ? 'num' : '', c.label)));
+  cols.forEach(c => tr.appendChild(el('th', ['inr', 'int', 'pct', 'share'].includes(c.type) ? 'num' : '', c.label)));
+  if (hasFlags) tr.appendChild(el('th', '', 'Status'));
   thead.appendChild(tr); table.appendChild(thead);
   const tbody = el('tbody');
-  (t.rows || []).forEach((row, ri) => {
-    const r = el('tr');
-    if (t.flags && t.flags[ri]) r.classList.add('flagged');
-    t.columns.forEach((c, i) => {
-      const v = row[i];
-      const td = el('td', ['inr', 'int', 'pct', 'share'].includes(c.type) ? 'num' : '', fmt(v, c.type));
-      if (c.type === 'inr' && Number(v) < 0) td.classList.add('neg');
-      r.appendChild(td);
-    });
-    tbody.appendChild(r);
-  });
   table.appendChild(tbody);
   if (t.total) {
     const tf = el('tfoot'), trf = el('tr');
     t.columns.forEach((c, i) => {
       trf.appendChild(el('td', ['inr', 'int', 'pct', 'share'].includes(c.type) ? 'num' : '', fmt(t.total[i], c.type)));
     });
+    if (hasFlags) trf.appendChild(el('td'));
     tf.appendChild(trf); table.appendChild(tf);
   }
+  const pageSize = 10;
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  let page = 0;
+  let pager = null, pagerLabel = null, prevBtn = null, nextBtn = null;
+  const paint = () => {
+    tbody.innerHTML = '';
+    const start = page * pageSize, slice = rows.slice(start, start + pageSize);
+    slice.forEach((row, k) => {
+      const ri = start + k;
+      const r = el('tr');
+      if (t.flags && t.flags[ri]) r.classList.add('flagged');
+      cols.forEach((c, i) => {
+        const v = row[i];
+        const td = el('td', ['inr', 'int', 'pct', 'share'].includes(c.type) ? 'num' : '', fmt(v, c.type));
+        if (c.type === 'inr' && Number(v) < 0) td.classList.add('neg');
+        r.appendChild(td);
+      });
+      if (hasFlags) {
+        const td = el('td');
+        const flag = t.flags[ri];
+        td.appendChild(el('span', 'pill' + (flag === 'overdue' ? ' bad' : ''), flag === 'overdue' ? 'Overdue' : 'Current'));
+        r.appendChild(td);
+      }
+      tbody.appendChild(r);
+    });
+    if (pager) {
+      pagerLabel.textContent = 'Showing ' + (start + 1) + '\u2013' + (start + slice.length) + ' of ' + rows.length;
+      prevBtn.disabled = page === 0; nextBtn.disabled = page >= pages - 1;
+    }
+  };
+  if (pages > 1) {
+    pager = el('div', 't-pager');
+    pagerLabel = el('span', 't-pager-label', '');
+    const btns = el('div', 't-pager-btns');
+    prevBtn = el('button', '', 'Previous'); prevBtn.type = 'button';
+    nextBtn = el('button', '', 'Next'); nextBtn.type = 'button';
+    prevBtn.onclick = () => { if (page > 0) { page -= 1; paint(); } };
+    nextBtn.onclick = () => { if (page < pages - 1) { page += 1; paint(); } };
+    btns.appendChild(prevBtn); btns.appendChild(nextBtn);
+    pager.appendChild(pagerLabel); pager.appendChild(btns);
+  }
+  paint();
   wrap.appendChild(table);
   if (t.caption) wrap.appendChild(el('div', 'caption', t.caption));
+  if (pager) wrap.appendChild(pager);
   return wrap;
 }
 
@@ -467,9 +535,9 @@ function drawAnswerChart(cv, p) {
     });
     charts['ans-' + cv.id] = new Chart(cv, {
       type: 'bar',
-      data: { labels, datasets: [{ data: segs, backgroundColor: colors, borderRadius: 3, borderSkipped: false, barPercentage: .6 }] },
+      data: { labels, datasets: [{ data: segs, labelValues: vals, backgroundColor: colors, borderRadius: 3, borderSkipped: false, barPercentage: .6 }] },
       options: {
-        responsive: true, maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false, animation: false,
         plugins: { tooltip: { callbacks: { label: c => {
           const i = c.dataIndex, v = vals[i];
           const prev = i === 0 ? 0 : vals.slice(0, i).reduce((a, b) => a + b, 0);
@@ -649,7 +717,7 @@ async function ask(question, hero = false) {
     typing.remove();
     const card = renderAnswer(p);
     thread.appendChild(card);
-    requestAnimationFrame(() => card.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    if (!hero) requestAnimationFrame(() => card.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   } catch (e) {
     typing.remove();
     thread.appendChild(el('div', 'answer', 'Could not reach the server.'));
@@ -723,9 +791,12 @@ async function renderMethod() {
 }
 
 /* ---------------- boot ---------------- */
+const VIEW_TITLES = { overview: 'Overview', ask: 'Ask the books', quality: 'Data quality', method: 'Method' };
 function setView(name) {
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.side-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  const t = document.getElementById('page-title');
+  if (t) t.textContent = VIEW_TITLES[name] || 'Overview';
   if (name === 'overview') loadOverview();
   if (name === 'quality') renderQuality();
   if (name === 'method') renderMethod();
@@ -749,28 +820,25 @@ async function boot() {
     syncControls(); loadOverview();
   };
 
-  const hello = el('div', 'hello');
-  hello.appendChild(el('h1', '', 'Ask the books a question.'));
-  hello.appendChild(el('p', '', 'Sales, aggregator settlements, vendor payables, cash and the bank, for the eight Namma Oota outlets between 1 September and 30 November 2026. Every answer shows the tab, the rows and the SQL behind it, and the number is re-derived a second time before it is shown.'));
-  const ex = el('div', 'examples');
-  [
-    ['Settlements', 'How much did Zomato pay us in October, and does it match our sales?'],
-    ['Payables', "Which vendors haven't we paid, and how much do we owe them?"],
-    ['Outlets', 'Which outlet did best last month?'],
-    ['Cash', 'Which vendors are overdue, and what happens to cash if we pay them all this week?'],
-    ['Bank', 'Does the money reach the bank?'],
-    ['Margins', 'How much commission did Swiggy charge us?'],
-  ].forEach(([tag, q]) => {
-    const c = el('button', 'example');
-    c.appendChild(el('span', 'ex-tag', tag));
-    c.appendChild(el('span', 'ex-q', q));
+  const CHIPS = [
+    ['Zomato payout vs sales', 'How much did Zomato pay us in October, and does it match our sales?'],
+    ['Unpaid vendors', "Which vendors haven't we paid, and how much do we owe them?"],
+    ['Overdue vendors and cash', 'Which vendors are overdue, and what happens to cash if we pay them all this week?'],
+    ['Swiggy commission', 'How much commission did Swiggy charge us?'],
+    ['Best outlet', 'Which outlet did best last month?']
+  ];
+  const CHIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+  CHIPS.forEach(([label, q]) => {
+    const c = el('button', 's-chip');
+    c.type = 'button';
+    c.title = q;
+    c.innerHTML = CHIP_ICON;
+    c.appendChild(document.createTextNode(label));
     c.onclick = () => ask(q);
-    ex.appendChild(c);
+    $('#suggest').appendChild(c);
   });
-  hello.appendChild(ex);
-  $('#chat').appendChild(hello);
 
-  document.querySelectorAll('.tab').forEach(b => b.onclick = () => setView(b.dataset.view));
+  document.querySelectorAll('.side-item').forEach(b => b.onclick = () => setView(b.dataset.view));
   $('#askform').addEventListener('submit', e => {
     e.preventDefault();
     const q = $('#q').value.trim();
