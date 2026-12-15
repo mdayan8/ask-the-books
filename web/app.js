@@ -1,5 +1,6 @@
 /* Namma Oota — finance workspace. Vanilla JS, no build step. */
-const PALETTE = ['#0e7c66', '#175cd3', '#b54708', '#0e7090', '#667085', '#3f6212'];
+const PALETTE = ['#0f7a5f', '#3f9c80', '#6fbba1', '#a3d4c2', '#cbe6dc', '#e6f2ed'];
+const PAIR = ['#0f7a5f', '#a3d4c2'];
 const INK = '#344054', GRID = '#eef1f4';
 const state = { month: '', outlet: '', channel: '' };
 let META = null, SESSION = null;
@@ -52,7 +53,12 @@ if (window.Chart) {
   Chart.defaults.plugins.tooltip.titleColor = '#101828';
   Chart.defaults.plugins.tooltip.bodyColor = '#344054';
   Chart.defaults.plugins.tooltip.padding = 10;
-  Chart.defaults.plugins.tooltip.cornerRadius = 6;
+  Chart.defaults.plugins.tooltip.cornerRadius = 10;
+  Chart.defaults.plugins.tooltip.titleFont = { size: 11.5, weight: '600' };
+  Chart.defaults.plugins.tooltip.bodyFont = { size: 12.5 };
+  Chart.defaults.plugins.tooltip.padding = 12;
+  Chart.defaults.plugins.tooltip.caretSize = 6;
+  Chart.defaults.animation = { duration: 620, easing: 'easeOutQuart' };
   Chart.defaults.plugins.tooltip.displayColors = false;
 }
 
@@ -94,11 +100,11 @@ function donut(canvasId, items, opts = {}) {
       datasets: [{
         data: items.map(i => i.value),
         backgroundColor: items.map((it, i) => it.color || PALETTE[i % PALETTE.length]),
-        borderColor: '#ffffff', borderWidth: 2, hoverOffset: 3
+        borderColor: '#ffffff', borderWidth: 3, hoverOffset: 4
       }]
     },
     options: {
-      cutout: '70%', maintainAspectRatio: false,
+      cutout: '58%', maintainAspectRatio: false,
       plugins: {
         tooltip: { callbacks: { label: c => ` ${c.label}: ${inr(c.parsed)} (${(c.parsed / total * 100).toFixed(1)}%)` } }
       },
@@ -134,6 +140,43 @@ function donut(canvasId, items, opts = {}) {
   }
 }
 
+function stackedShare(canvasId, legendId, items) {
+  const cv = document.getElementById(canvasId);
+  if (!cv) return;
+  const host = cv.parentElement;
+  const total = items.reduce((a, b) => a + b.value, 0);
+  host.querySelectorAll('.stack-share,.donut-center').forEach(n => n.remove());
+  cv.style.display = 'none';
+  const wrap = el('div', 'stack-share');
+  const track = el('div', 'stack-track');
+  items.forEach((it, i) => {
+    const seg = el('div', 'stack-seg');
+    const share = it.value / total * 100;
+    seg.style.width = Math.max(share, 0.6) + '%';
+    seg.style.background = it.color || PALETTE[i % PALETTE.length];
+    seg.title = `${it.label}: ${inr(it.value)} (${share.toFixed(1)}%)`;
+    if (share > 11) seg.appendChild(el('span', 'stack-lab', `${share.toFixed(0)}%`));
+    track.appendChild(seg);
+  });
+  wrap.appendChild(track);
+  const foot = el('div', 'stack-foot');
+  foot.appendChild(el('span', 'stack-total', inr(total, true)));
+  foot.appendChild(el('span', 'stack-cap', 'where the platform money went, Sep-Nov 2026'));
+  wrap.appendChild(foot);
+  host.appendChild(wrap);
+  const ul = legendId ? document.getElementById(legendId) : null;
+  if (ul) {
+    ul.innerHTML = '';
+    items.forEach((it, i) => {
+      const li = el('li');
+      const sw = el('i', 'sw'); sw.style.background = it.color || PALETTE[i % PALETTE.length];
+      li.appendChild(sw); li.appendChild(el('span', '', it.label));
+      li.appendChild(el('b', '', (it.value / total * 100).toFixed(1) + '%'));
+      ul.appendChild(li);
+    });
+  }
+}
+
 function barChart(canvasId, labels, datasets, opts = {}) {
   const cv = document.getElementById(canvasId);
   if (!cv) return;
@@ -145,8 +188,8 @@ function barChart(canvasId, labels, datasets, opts = {}) {
       labels,
       datasets: datasets.map((d, i) => ({
         label: d.label, data: d.data,
-        backgroundColor: d.color || PALETTE[i % PALETTE.length],
-        borderRadius: 3, borderSkipped: false, barPercentage: .74, categoryPercentage: .8
+        backgroundColor: d.color || (datasets.length === 2 ? PAIR[i % 2] : PALETTE[i % PALETTE.length]),
+        borderRadius: 7, borderSkipped: false, barPercentage: .72, categoryPercentage: .8
       }))
     },
     options: {
@@ -276,9 +319,7 @@ async function loadOverview() {
     centerLabel: 'net sales', legendId: 'l-mix',
     onPick: label => setFilter('channel', label)
   });
-  donut('c-ded', data.deduction_mix, {
-    centerLabel: 'net order value', legendId: 'l-ded'
-  });
+  stackedShare('c-ded', 'l-ded', data.deduction_mix);
   barChart('c-month', data.months,
     data.channel_stack.map(d => ({ label: d.label, data: d.data })), {
       stacked: true,
@@ -578,13 +619,13 @@ function closeDrawer() {
 }
 
 /* ---------------- ask ---------------- */
-async function ask(question) {
+async function ask(question, hero = false) {
   const c = $('#chat');
   const hello = c.querySelector('.hello');
   if (hello) hello.remove();
   if (!c.querySelector('.thread')) c.appendChild(el('div', 'thread'));
   const thread = c.querySelector('.thread');
-  thread.appendChild(el('div', 'bubble-user', question));
+  if (!hero) thread.appendChild(el('div', 'bubble-user', question));
   const rail = $('#rail-list');
   if (rail && rail.querySelector('.empty')) rail.innerHTML = '';
   if (rail) {
@@ -596,7 +637,7 @@ async function ask(question) {
   }
   const typing = el('div', 'typing');
   typing.innerHTML = '<i></i><i></i><i></i><span style="margin-left:6px">querying the workbook…</span>';
-  thread.appendChild(typing);
+  if (!hero) thread.appendChild(typing);
   c.scrollTop = c.scrollHeight;
   $('#send').disabled = true;
   try {
@@ -742,5 +783,7 @@ async function boot() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 
   await loadOverview();
+  /* the Ask landing is not an empty prompt: it answers the assignment's own question on load */
+  ask('How much did Zomato pay us in October, and does it match our sales?', true);
 }
 boot();
