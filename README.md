@@ -143,6 +143,12 @@ The assignment asks for a channel a customer already uses. Two front ends share 
 
 * **Web** (`src/server.py`) — chat, answer cards, charts, a provenance drawer, an overview
   dashboard and a data-quality page. This is the demo and the live link.
+
+Live app: <https://ask-the-books.onrender.com> (free instance, sleeps after about fifteen
+minutes idle, so the first load can take thirty to fifty seconds).
+Recording: <https://github.com/mdayan8/ask-the-books/releases/download/v1.2-demo/2-ask-the-books-demo-v3.mp4>
+— silent, 1280x800, recorded against the live app, four questions answered and the overview
+walked through.
 * **Telegram** (`src/telegram_bot.py`) — long-polls the Bot API, so it needs no open port or
   webhook. It answers with the headline, the narrative, the checks, and a chart rendered as a
   picture. `tests/test_telegram.py` runs the adapter end to end against a stub Bot API, so the
