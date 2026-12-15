@@ -191,7 +191,8 @@ def insights(filters: dict) -> list[dict]:
             "tone": "down" if delta < 0 else "up",
             "text": (f"Net sales {'fell' if delta < 0 else 'grew'} {abs(pct):.1f}% from {prev} to {month}, "
                      f"{'down' if delta < 0 else 'up'} {S.inr(abs(delta), True)}. "
-                     f"{worst['channel']} accounts for {S.inr(abs(worst['b'] - worst['a']), True)} of it."),
+                     f"{worst['channel']} accounts for {S.inr(abs(worst['b'] - worst['a']), True)} of it. "
+                     f"{sum(1 for r in rows if r['b'] < r['a'])} of {len(rows)} channels sold less than the month before."),
             "action": f"Why did sales change from {prev} to {month}?",
         })
 
@@ -204,12 +205,12 @@ def insights(filters: dict) -> list[dict]:
         rate = t["ded"] / t["nov"] * 100
         out.append({
             "key": "take-rate",
-            "label": "What the platforms keep",
+            "label": "What platforms keep",
             "value": f"{rate:.1f}%",
             "tone": "warn",
             "text": (f"Swiggy and Zomato keep {S.inr(float(t['ded']), True)} of the "
                      f"{S.inr(float(t['nov']), True)} collected on them, {rate:.1f}% of net order value. "
-                     f"Commission alone is the bulk of it; ads and penalties are the part a manager can move."),
+                     f"Commission is the bulk; ads and penalties are movable."),
             "action": "How much commission did Swiggy charge us?",
         })
 
@@ -222,9 +223,9 @@ def insights(filters: dict) -> list[dict]:
             "label": "What is stuck",
             "value": S.inr(overdue, True),
             "tone": "down",
-            "text": (f"{S.inr(overdue, True)} of vendor bills are already past due. Paying them all this week takes the "
-                     f"bank from {S.inr(bank, True)} to {S.inr(bank - overdue, True)}, still covered, but "
-                     f"{overdue / bank * 100:.0f}% of the balance gone in one week."),
+            "text": (f"{S.inr(overdue, True)} of vendor bills are past due. Paying them this week takes the bank "
+                     f"from {S.inr(bank, True)} to {S.inr(bank - overdue, True)}, still covered, but "
+                     f"{overdue / bank * 100:.0f}% of the balance gone."),
             "action": "Which vendors are overdue, and what happens to cash if we pay them all this week?",
         })
 
