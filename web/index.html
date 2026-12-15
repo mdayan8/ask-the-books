@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namma Oota — finance workspace</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="brand">
+    <span class="logo">NO</span>
+    <div>
+      <div class="brand-name">Namma Oota</div>
+      <div class="brand-sub">Finance workspace</div>
+    </div>
+  </div>
+  <nav class="tabs" id="nav">
+    <button class="tab active" data-view="overview">Overview</button>
+    <button class="tab" data-view="ask">Ask</button>
+    <button class="tab" data-view="quality">Data quality</button>
+    <button class="tab" data-view="method">Method</button>
+  </nav>
+  <div class="appbar-right">
+    <span class="status"><i class="dot"></i>All checks passing</span>
+    <span class="sep"></span>
+    <span class="muted" id="period-label">1 Sep – 30 Nov 2026</span>
+  </div>
+</header>
+
+<div class="filterbar">
+  <div class="filter">
+    <label for="f-month">Period</label>
+    <select id="f-month">
+      <option value="">Sep–Nov 2026</option>
+      <option value="Sep-2026">September 2026</option>
+      <option value="Oct-2026">October 2026</option>
+      <option value="Nov-2026">November 2026</option>
+    </select>
+  </div>
+  <div class="filter">
+    <label for="f-outlet">Outlet</label>
+    <select id="f-outlet"><option value="">All 8 outlets</option></select>
+  </div>
+  <div class="filter">
+    <label for="f-channel">Channel</label>
+    <select id="f-channel">
+      <option value="">All channels</option>
+      <option>Dine-in</option><option>Takeaway</option><option>Swiggy</option>
+      <option>Zomato</option><option>Catering</option>
+    </select>
+  </div>
+  <div class="filter-state" id="filter-state">Filters apply to every number here and to every question you ask.</div>
+  <button class="linkbtn" id="f-clear" hidden>Clear filters</button>
+</div>
+
+<main>
+  <section class="view active" id="view-overview">
+    <div class="page">
+      <div class="insights" id="insights"></div>
+
+      <div class="kpi-row" id="kpis"></div>
+
+      <div class="grid">
+        <section class="card">
+          <header class="card-head">
+            <h3>Where the money comes from</h3>
+            <p>Net sales by channel, share of the period.</p>
+          </header>
+          <div class="donut-wrap">
+            <div class="canvas donut"><canvas id="c-mix"></canvas></div>
+            <ul class="legend" id="l-mix"></ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <header class="card-head">
+            <h3>Where the platform money goes</h3>
+            <p>Net order value collected by Swiggy and Zomato, split between what they keep and what reaches us.</p>
+          </header>
+          <div class="donut-wrap">
+            <div class="canvas donut"><canvas id="c-ded"></canvas></div>
+            <ul class="legend" id="l-ded"></ul>
+          </div>
+        </section>
+
+        <section class="card wide">
+          <header class="card-head">
+            <h3>Sales by month and channel</h3>
+            <p>Net sales, stacked. Click a bar to filter the page to that month.</p>
+          </header>
+          <div class="canvas"><canvas id="c-month"></canvas></div>
+        </section>
+
+        <section class="card" id="card-outlet">
+          <header class="card-head">
+            <h3>Outlet share of net sales</h3>
+            <p>Click an outlet to filter everything to it.</p>
+          </header>
+          <div class="canvas"><canvas id="c-outlet"></canvas></div>
+        </section>
+
+        <section class="card">
+          <header class="card-head">
+            <h3>What we owe, by age</h3>
+            <p>Balance due on purchase bills, aged at 30 November 2026.</p>
+          </header>
+          <div class="canvas"><canvas id="c-aging"></canvas></div>
+        </section>
+
+        <section class="card wide" id="card-trail">
+          <header class="card-head">
+            <h3>Collected against banked</h3>
+            <p>What the counters, platforms and clients took, against what reached the current account.</p>
+          </header>
+          <div class="canvas"><canvas id="c-trail"></canvas></div>
+        </section>
+      </div>
+
+      <section class="card table-card">
+        <header class="card-head">
+          <h3>Outlet detail</h3>
+          <p>Net sales, share of the chain, orders and average bill for the selected period.</p>
+        </header>
+        <div class="table-wrap" id="outlet-table"></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="view" id="view-ask">
+    <div class="ask-grid">
+    <aside class="ask-rail">
+      <h4>This conversation</h4>
+      <ul id="rail-list"><li class="empty">Questions you ask appear here, so you can jump back to one.</li></ul>
+    </aside>
+    <div class="ask-main">
+    <div class="chat" id="chat"></div>
+    <div class="composer">
+      <div class="suggest" id="suggest"></div>
+      <form id="askform" autocomplete="off">
+        <input id="q" name="q" placeholder="Ask about sales, payouts, vendors, cash…" aria-label="Ask a question">
+        <button type="submit" id="send" aria-label="Ask">Ask</button>
+      </form>
+      <div class="hint" id="ask-hint">Every answer carries the tab it came from, the rows behind it and the SQL that ran.</div>
+    </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-quality"><div class="page" id="quality"></div></section>
+
+  <section class="view" id="view-method">
+    <div class="page prose">
+      <h1>How a number gets to the screen</h1>
+      <p class="lead">The requirement is that every figure matches the workbook. So no model produces a number. A question is parsed into a query, the query runs on a typed copy of the workbook, and the result is re-derived a second time by separate code before it is shown.</p>
+      <ol class="steps">
+        <li><b>Load.</b> All 13 tabs are read and repaired: four date spellings in the purchase register, outlet names spelled several ways, vendor names that differ per bill (joined on Vendor ID), a two-row header in Vendor payables, and bank narrations that carry the category only in their text.</li>
+        <li><b>Parse.</b> The question maps to a measure, a dimension and filters, deterministically. The same question always produces the same query. If it cannot place the question it says so instead of guessing.</li>
+        <li><b>Query.</b> One SQL statement runs on the warehouse. Nothing is pre-computed into a report, so the answer is built when you ask.</li>
+        <li><b>Check.</b> A second implementation — pandas straight off the raw sheet, its own date parsing — recomputes the same figure and must agree to the rupee. Internal identities are checked too, such as net order value less commission, GST, penalties, ads and TDS equalling payout expected.</li>
+        <li><b>Show.</b> The answer arrives with its sources, filters, row count and SQL.</li>
+      </ol>
+      <h2>What the checks caught</h2>
+      <p>The settlement statements are labelled by the week ending, not the calendar month. Compared month to month, Zomato's October statements look ₹2,83,073 short of POS sales. Compared over the days each statement actually covers, the two agree to the rupee, on value and on order count. That one check changes the answer to "does it match our sales?" from no to yes, and names the week that explains the difference.</p>
+      <h2>Where the limits are</h2>
+      <ul class="limits">
+        <li>Free-form wording is handled by a parser with a fixed vocabulary, not a language model. Unusual phrasings get a list of questions that work instead of an invented number.</li>
+        <li>Voice notes are accepted by the Telegram adapter when a speech-to-text key is configured; the web app is typed.</li>
+        <li>Nothing is cached between questions, so a changed workbook is picked up by re-running the loader.</li>
+      </ul>
+      <h2>The five identities, re-checked row by row</h2>
+      <div id="method-table"></div>
+    </div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title">Where this came from</div>
+      <div class="tiny" id="drawer-sub"></div>
+    </div>
+    <button class="iconbtn" id="drawer-close" aria-label="Close">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<script src="/vendor/chart.umd.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
