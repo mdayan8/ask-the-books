@@ -585,3 +585,51 @@ tfoot td{border-top:1px solid #f0ece5}
 .kpi .k-value{font-size:25px}
 .kpi-row .kpi:first-child .k-value{font-size:40px}
 .page{max-width:1140px}
+
+.insights{align-items:start}
+.kpi-row{grid-template-columns:1.45fr 1fr 1fr 1fr;gap:18px}
+.kpi{padding:20px 22px 18px}
+.kpi .k-value{font-size:32px;margin-top:10px}
+.kpi-row .kpi:first-child .k-value{font-size:40px}
+.kpi .k-delta{font-size:12px;white-space:nowrap}
+.answer-shell{box-shadow:0 1px 2px rgba(20,22,26,.04),0 8px 24px rgba(20,22,26,.05)}
+.a-shell-line{height:14px;border-radius:7px;background:#f3f0ea;margin:14px 0 0;width:62%}
+.a-shell-line.short{width:38%;margin-top:10px}
+
+.insights .insight{align-self:start}
+
+.hero-line{padding:2px 2px 20px}
+.hero-say{font-size:21px;line-height:1.45;letter-spacing:-.015em;color:#15171c;margin:0;max-width:92ch}
+.hero-say b{font-weight:600;color:#0b6b52}
+.hero-sub{font-size:13px;color:#8b919c;margin:7px 0 0}
+.top-charts{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:22px}
+.top-charts .card{display:flex;flex-direction:column;margin:0}
+.top-charts .canvas{height:238px}
+.top-charts .donut-wrap{grid-template-columns:150px 1fr;gap:12px}
+.kpi{padding:16px 20px 14px}
+.kpi .k-value{font-size:30px;margin-top:8px}
+.kpi-row .kpi:first-child .k-value{font-size:38px}
+.kpi .k-chip{width:26px;height:26px;border-radius:8px;margin-bottom:8px}
+
+.top-charts .legend li{grid-template-columns:9px 1fr auto auto;font-size:11.5px;gap:7px}
+.top-charts .legend .lv{white-space:nowrap}
+.top-charts .legend .lp{min-width:38px}
+
+/* hero shrinks once a real answer is on the page */
+.ask-hero.compact{padding:4px 0 16px}
+.ask-hero.compact .ask-eyebrow{display:none}
+.ask-hero.compact .ask-headline{font-size:19px;margin:0 0 14px;color:var(--ink-2)}
+.ask-hero.compact .suggest{display:none}
+
+/* viz block sits in normal flow under the prose */
+.a-viz{min-width:0}
+.a-viz>.chart-wrap{height:236px;padding:10px 18px 2px 20px}
+
+/* tighten the ask stack so the answer figure and the top of its chart land in the first screen */
+.ask-wrap{padding:16px 24px 72px}
+.ask-hero.compact{padding:0 0 14px}
+.ask-hero.compact .ask-headline{font-size:18px;margin:0 0 12px}
+.ask-hero.compact .ask-box{padding:4px 4px 4px 20px}
+.ask-hero.compact #send{width:36px;height:36px}
+#view-ask .thread{gap:14px}
+#view-ask .answer{padding-top:2px}
