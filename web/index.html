@@ -90,11 +90,19 @@
 <main>
   <section class="view active" id="view-overview">
     <div class="page">
-      <div class="insights" id="insights"></div>
+      <div class="hero-line" id="hero-line"></div>
 
       <div class="kpi-row" id="kpis"></div>
 
-      <div class="grid">
+      <div class="top-charts">
+        <section class="card">
+          <header class="card-head">
+            <h3>Sales by month and channel</h3>
+            <p>Net sales, stacked. Click a bar to filter the page to that month.</p>
+          </header>
+          <div class="canvas"><canvas id="c-month"></canvas></div>
+        </section>
+
         <section class="card">
           <header class="card-head">
             <h3>Where the money comes from</h3>
@@ -105,7 +113,11 @@
             <ul class="legend" id="l-mix"></ul>
           </div>
         </section>
+      </div>
 
+      <div class="insights" id="insights"></div>
+
+      <div class="grid">
         <section class="card card-wide" id="card-payout">
           <header class="card-head">
             <h3>Where the platform money goes</h3>
@@ -115,14 +127,6 @@
             <div class="canvas donut"><canvas id="c-ded"></canvas></div>
             <ul class="legend" id="l-ded"></ul>
           </div>
-        </section>
-
-        <section class="card wide">
-          <header class="card-head">
-            <h3>Sales by month and channel</h3>
-            <p>Net sales, stacked. Click a bar to filter the page to that month.</p>
-          </header>
-          <div class="canvas"><canvas id="c-month"></canvas></div>
         </section>
 
         <section class="card" id="card-outlet">
